@@ -1,60 +1,59 @@
 import { useParams, Link } from "react-router-dom";
-import { trips } from "../data/trips";
-import { cabinData } from "../data/cabins";
+import { useHent } from "../hooks/useHent";
+import Status from "../components/Status";
 
 export default function TurDetalj() {
   const { id } = useParams();
-  const trip = trips.find((t) => t.id === id);
+  // GET /api/turer/:id gir turen + hyttene den går innom
+  const { data: tur, laster, feil } = useHent(`/api/turer/${id}`);
 
-  if (!trip) {
+  if (laster || feil) {
     return (
       <>
-        <p>Fant ikke turen.</p>
-        <Link to="/turer">Tilbake</Link>
+        <Link to="/turer">← Tilbake</Link>
+        <Status laster={laster} feil={feil} />
       </>
     );
   }
 
-  // Hyttene som er knyttet til denne turen
-  const cabins = cabinData.cabins.filter((c) =>
-    c.connectedTripIds.includes(trip.id),
-  );
+  // startdatoer lagres som tekst: "2027-07-12, 2027-07-19"
+  const datoer = tur.startdatoer ? tur.startdatoer.split(", ") : [];
 
   return (
     <>
       <Link to="/turer">← Tilbake</Link>
-      <h1>{trip.name}</h1>
-      <p>{trip.description}</p>
+      <h1>{tur.navn}</h1>
+      <p>{tur.beskrivelse}</p>
 
       <ul>
-        <li>Type: {trip.activity}</li>
-        <li>Vanskelighetsgrad: {trip.difficulty}</li>
+        <li>Type: {tur.aktivitet}</li>
+        <li>Vanskelighetsgrad: {tur.vanskelighetsgrad}</li>
         <li>
-          Varighet: {trip.durationDays}{" "}
-          {trip.durationDays === 1 ? "dag" : "dager"}
+          Varighet: {tur.varighet_dager}{" "}
+          {tur.varighet_dager === 1 ? "dag" : "dager"}
         </li>
-        <li>{trip.guided ? "Fellestur med turleder" : "Egen tur"}</li>
+        <li>{tur.guidet ? "Fellestur med turleder" : "Egen tur"}</li>
       </ul>
 
       <h2>Startdatoer</h2>
-      {trip.startDates.length === 0 ? (
+      {datoer.length === 0 ? (
         <p>Ingen fast startdato.</p>
       ) : (
         <ul>
-          {trip.startDates.map((d) => (
+          {datoer.map((d) => (
             <li key={d}>{d}</li>
           ))}
         </ul>
       )}
 
       <h2>Hytter på turen</h2>
-      {cabins.length === 0 ? (
+      {tur.hytter.length === 0 ? (
         <p>Ingen hytter er knyttet til denne turen.</p>
       ) : (
         <ul>
-          {cabins.map((c) => (
-            <li key={c.id}>
-              <Link to={`/hytte/${c.id}`}>{c.name}</Link>
+          {tur.hytter.map((h) => (
+            <li key={h.id}>
+              <Link to={`/hytte/${h.id}`}>{h.navn}</Link>
             </li>
           ))}
         </ul>

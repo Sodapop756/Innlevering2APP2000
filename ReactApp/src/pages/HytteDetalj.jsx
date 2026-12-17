@@ -1,96 +1,78 @@
 import { useParams, Link } from "react-router-dom";
-import { cabinData } from "../data/cabins";
-import { trips } from "../data/trips";
+import { useHent } from "../hooks/useHent";
+import Status from "../components/Status";
 
 const FALLBACK = "https://placehold.co/600x400?text=Ingen+bilde";
 
 export default function HytteDetalj() {
   const { id } = useParams();
-  const cabin = cabinData.cabins.find((c) => c.id === id);
+  // GET /api/hytter/:id gir hytta + anmeldelser + turer
+  const { data: hytte, laster, feil } = useHent(`/api/hytter/${id}`);
 
-  if (!cabin) {
+  if (laster || feil) {
     return (
       <>
-        <p>Fant ikke hytta.</p>
-        <Link to="/hytter">Tilbake</Link>
+        <Link to="/hytter">← Tilbake</Link>
+        <Status laster={laster} feil={feil} />
       </>
     );
   }
 
-  let bildeUrl = FALLBACK;
-  if (cabin.images.length > 0) {
-    bildeUrl = cabin.images[0].url;
-  }
-
-  const { member, nonMember } = cabin.pricing.perNight;
-
-  // Turene som er knyttet til denne hytta
-  const cabinTrips = trips.filter((t) => cabin.connectedTripIds.includes(t.id));
-
   return (
     <>
       <Link to="/hytter">← Tilbake</Link>
-      <h1>{cabin.name}</h1>
-      <img src={bildeUrl} alt={cabin.name} style={{ maxWidth: "100%" }} />
-      <p>{cabin.description.nb}</p>
+      <h1>{hytte.navn}</h1>
+      <img
+        src={hytte.bilde_url || FALLBACK}
+        alt={hytte.navn}
+        style={{ maxWidth: "100%" }}
+      />
+      <p>{hytte.beskrivelse}</p>
 
       <ul>
-        <li>Type: {cabin.type === "staffed" ? "Betjent" : "Ubetjent"}</li>
+        <li>Type: {hytte.type === "betjent" ? "Betjent" : "Ubetjent"}</li>
         <li>
-          Sted: {cabin.location.municipality}, {cabin.location.region}
+          Sted: {hytte.kommune}, {hytte.region}
         </li>
-        <li>Høyde: {cabin.location.elevationMeters} moh.</li>
+        <li>Høyde: {hytte.hoyde_moh} moh.</li>
         <li>
-          Pris: {member} kr (medlem) / {nonMember} kr (ikke-medlem) per natt
+          Pris: {hytte.pris_medlem} kr (medlem) / {hytte.pris_ikke_medlem} kr
+          (ikke-medlem) per natt
         </li>
-        <li>Sengeplasser: {cabin.capacity.totalBeds}</li>
+        <li>Sengeplasser: {hytte.senger}</li>
+        <li>Fasiliteter: {hytte.fasiliteter || "Ingen oppgitt"}</li>
+        <li>Åpningstider: {hytte.apningstider || "Ikke oppgitt"}</li>
         <li>
-          Fasiliteter:{" "}
-          {cabin.facilities.length > 0
-            ? cabin.facilities.join(", ")
-            : "Ingen oppgitt"}
-        </li>
-        <li>
-          Eier: {cabin.owner.name}
-          {cabin.owner.contact.email && ` (${cabin.owner.contact.email})`}
+          Eier: {hytte.eier}
+          {hytte.eier_epost && ` (${hytte.eier_epost})`}
         </li>
       </ul>
 
       <h2>Turer fra denne hytta</h2>
-      {cabinTrips.length === 0 ? (
+      {hytte.turer.length === 0 ? (
         <p>Ingen turer er knyttet til denne hytta.</p>
       ) : (
         <ul>
-          {cabinTrips.map((t) => (
+          {hytte.turer.map((t) => (
             <li key={t.id}>
-              <Link to={`/tur/${t.id}`}>{t.name}</Link>
+              <Link to={`/tur/${t.id}`}>{t.navn}</Link>
             </li>
           ))}
         </ul>
       )}
 
-      <h2>Åpningstider</h2>
-      {cabin.openSeasons.length === 0 ? (
-        <p>Ikke oppgitt.</p>
-      ) : (
-        <ul>
-          {cabin.openSeasons.map((s) => (
-            <li key={s.name}>
-              {s.name}: {s.start} – {s.end}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2>Anmeldelser</h2>
-      {cabin.reviews.length === 0 ? (
+      <h2>
+        Anmeldelser
+        {hytte.snittvurdering !== null && ` (snitt ★ ${hytte.snittvurdering})`}
+      </h2>
+      {hytte.anmeldelser.length === 0 ? (
         <p>Ingen anmeldelser ennå.</p>
       ) : (
-        cabin.reviews.map((r) => (
-          <p key={r.id}>
-            <strong>{r.author}</strong> – {"★".repeat(r.stars)} ({r.date})
+        hytte.anmeldelser.map((a) => (
+          <p key={a.id}>
+            <strong>{a.forfatter}</strong> – {"★".repeat(a.stjerner)} ({a.dato})
             <br />
-            {r.text}
+            {a.tekst}
           </p>
         ))
       )}

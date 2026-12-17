@@ -90,3 +90,10 @@ main {
 .linje {
   margin: 0.5rem 0;
 }
+.ok {
+  color: #1b5e20;
+}
+.skjema label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+}

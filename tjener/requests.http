@@ -1,0 +1,117 @@
+### Testing av API-et med VS Code-utvidelsen "REST Client".
+### Klikk "Send Request" over hver forespørsel. Tjeneren må kjøre (npm start).
+
+@url = http://localhost:3030/api
+
+### Sjekk at tjeneren kjører
+GET {{url}}
+
+# ---------------- HYTTER (CRUD) ----------------
+
+### READ: alle hytter
+GET {{url}}/hytter
+
+### READ: én hytte (med anmeldelser og turer)
+GET {{url}}/hytter/1
+
+### READ: hytte som ikke finnes -> 404
+GET {{url}}/hytter/999
+
+### CREATE: ny hytte -> 201
+POST {{url}}/hytter
+Content-Type: application/json
+
+{
+  "navn": "Testhytta",
+  "type": "ubetjent",
+  "beskrivelse": "Laget fra requests.http",
+  "kommune": "Bø",
+  "region": "Telemark",
+  "hoyde_moh": 900,
+  "prisniva": 1,
+  "pris_medlem": 200,
+  "pris_ikke_medlem": 300,
+  "senger": 6
+}
+
+### CREATE med feil data -> 400
+POST {{url}}/hytter
+Content-Type: application/json
+
+{
+  "navn": "",
+  "type": "hotell"
+}
+
+### UPDATE: endre hytta (bytt 6 med id-en du fikk over)
+PUT {{url}}/hytter/6
+Content-Type: application/json
+
+{
+  "navn": "Testhytta (oppdatert)",
+  "type": "betjent",
+  "prisniva": 2,
+  "pris_medlem": 400,
+  "pris_ikke_medlem": 550,
+  "senger": 10
+}
+
+### DELETE: slett hytta
+DELETE {{url}}/hytter/6
+
+# ---------------- TURER ----------------
+
+### Alle turer
+GET {{url}}/turer
+
+### Én tur (med hytter)
+GET {{url}}/turer/2
+
+# ---------------- BRUKERE ----------------
+
+### Logg inn (riktig passord) -> 200
+POST {{url}}/logg-inn
+Content-Type: application/json
+
+{ "brukernavn": "kari", "passord": "passord123" }
+
+### Logg inn (feil passord) -> 401
+POST {{url}}/logg-inn
+Content-Type: application/json
+
+{ "brukernavn": "kari", "passord": "feil" }
+
+### Registrer ny bruker -> 201 (409 hvis brukernavnet er tatt)
+POST {{url}}/brukere
+Content-Type: application/json
+
+{ "brukernavn": "nybruker", "passord": "hemmelig123" }
+
+# ---------------- BESTILLINGER ----------------
+
+### Ny bestilling (transaksjon) -> 201
+POST {{url}}/bestillinger
+Content-Type: application/json
+
+{
+  "brukerId": 1,
+  "linjer": [
+    { "hytteId": 1, "netter": 2, "personer": 2, "medlem": true },
+    { "hytteId": 2, "netter": 1, "personer": 1, "medlem": false }
+  ]
+}
+
+### Bestilling med ukjent hytte -> 400, og INGENTING lagres (rollback)
+POST {{url}}/bestillinger
+Content-Type: application/json
+
+{
+  "brukerId": 1,
+  "linjer": [
+    { "hytteId": 1, "netter": 2, "personer": 2, "medlem": true },
+    { "hytteId": 999, "netter": 1, "personer": 1, "medlem": false }
+  ]
+}
+
+### Kari sine bestillinger
+GET {{url}}/bestillinger?brukerId=1

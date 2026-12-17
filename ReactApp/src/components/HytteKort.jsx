@@ -3,33 +3,28 @@ import { useFavorites } from "../context/FavoritesContext";
 
 const FALLBACK = "https://placehold.co/600x400?text=Ingen+bilde";
 
-export default function HytteKort({ cabin }) {
+// "hytte" er én rad fra GET /api/hytter
+export default function HytteKort({ hytte }) {
   const { isFavorite, toggle } = useFavorites();
-
-  let bildeUrl = FALLBACK;
-  if (cabin.images.length > 0) {
-    bildeUrl = cabin.images[0].url;
-  }
 
   function handleFav(e) {
     e.preventDefault(); // kortet er en lenke, så vi stopper navigeringen
-    toggle(cabin.id);
+    toggle(hytte.id);
   }
 
   return (
-    <Link to={`/hytte/${cabin.id}`} className="kort">
-      <img src={bildeUrl} alt={cabin.name} />
-      <h3>{cabin.name}</h3>
+    <Link to={`/hytte/${hytte.id}`} className="kort">
+      <img src={hytte.bilde_url || FALLBACK} alt={hytte.navn} />
+      <h3>{hytte.navn}</h3>
       <p>
-        {cabin.location.municipality} ·{" "}
-        {cabin.type === "staffed" ? "Betjent" : "Ubetjent"}
+        {hytte.kommune} · {hytte.type === "betjent" ? "Betjent" : "Ubetjent"}
       </p>
       <p>
-        Fra {cabin.pricing.perNight.member} {cabin.pricing.currency}/natt
-        {cabin.rating.average !== null && ` · ★ ${cabin.rating.average}`}
+        Fra {hytte.pris_medlem} kr/natt
+        {hytte.snittvurdering !== null && ` · ★ ${hytte.snittvurdering}`}
       </p>
       <button onClick={handleFav}>
-        {isFavorite(cabin.id) ? "♥ Favoritt" : "♡ Legg til favoritt"}
+        {isFavorite(hytte.id) ? "♥ Favoritt" : "♡ Legg til favoritt"}
       </button>
     </Link>
   );

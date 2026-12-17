@@ -1,17 +1,29 @@
 import { useState } from "react";
-import { cabinData } from "../data/cabins";
+import { useHent } from "../hooks/useHent";
 import HytteKort from "../components/HytteKort";
+import Status from "../components/Status";
 
 export default function Hytter() {
-  const [type, setType] = useState("all");
-  const [maxPrice, setMaxPrice] = useState(3);
-  const [search, setSearch] = useState("");
+  const { data: hytter, laster, feil } = useHent("/api/hytter");
+  const [type, setType] = useState("alle");
+  const [maksPris, setMaksPris] = useState(3);
+  const [sok, setSok] = useState("");
 
-  const filtered = cabinData.cabins.filter(
-    (c) =>
-      (type === "all" || c.type === type) &&
-      c.pricing.priceLevel <= maxPrice &&
-      c.name.toLowerCase().includes(search.toLowerCase()),
+  if (laster || feil) {
+    return (
+      <>
+        <h1>Hytter</h1>
+        <Status laster={laster} feil={feil} />
+      </>
+    );
+  }
+
+  // Filtreringen skjer i nettleseren, på listen vi fikk fra API-et
+  const filtrert = hytter.filter(
+    (h) =>
+      (type === "alle" || h.type === type) &&
+      h.prisniva <= maksPris &&
+      h.navn.toLowerCase().includes(sok.toLowerCase()),
   );
 
   return (
@@ -22,17 +34,17 @@ export default function Hytter() {
         <input
           type="search"
           placeholder="Søk etter hytte…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={sok}
+          onChange={(e) => setSok(e.target.value)}
         />
         <select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="all">Alle typer</option>
-          <option value="staffed">Betjent</option>
-          <option value="unstaffed">Ubetjent</option>
+          <option value="alle">Alle typer</option>
+          <option value="betjent">Betjent</option>
+          <option value="ubetjent">Ubetjent</option>
         </select>
         <select
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
+          value={maksPris}
+          onChange={(e) => setMaksPris(Number(e.target.value))}
         >
           <option value={1}>Prisnivå 1</option>
           <option value={2}>Opptil prisnivå 2</option>
@@ -40,10 +52,10 @@ export default function Hytter() {
         </select>
       </div>
 
-      <p>{filtered.length} hytter</p>
+      <p>{filtrert.length} hytter</p>
       <div className="grid">
-        {filtered.map((c) => (
-          <HytteKort key={c.id} cabin={c} />
+        {filtrert.map((h) => (
+          <HytteKort key={h.id} hytte={h} />
         ))}
       </div>
     </>

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { cabinData } from "../data/cabins";
 
-export default function Bestillingsskjema({ onBestill }) {
+// "hytter" er listen fra GET /api/hytter (sendes inn fra Bestill.jsx)
+export default function Bestillingsskjema({ hytter, onBestill }) {
   const [hytteId, setHytteId] = useState("");
   const [netter, setNetter] = useState("1");
   const [personer, setPersoner] = useState("1");
@@ -11,7 +11,7 @@ export default function Bestillingsskjema({ onBestill }) {
   function handleSubmit(e) {
     e.preventDefault(); // hindrer at siden lastes på nytt
 
-    const hytte = cabinData.cabins.find((c) => c.id === hytteId);
+    const hytte = hytter.find((h) => h.id === Number(hytteId));
     const n = Number(netter);
     const p = Number(personer);
 
@@ -23,21 +23,19 @@ export default function Bestillingsskjema({ onBestill }) {
       setFeil("Antall netter må være et helt tall fra 1 til 30.");
       return;
     }
-    if (!Number.isInteger(p) || p < 1 || p > hytte.capacity.totalBeds) {
-      setFeil(
-        `Antall personer må være et helt tall fra 1 til ${hytte.capacity.totalBeds}.`,
-      );
+    if (!Number.isInteger(p) || p < 1 || p > hytte.senger) {
+      setFeil(`Antall personer må være et helt tall fra 1 til ${hytte.senger}.`);
       return;
     }
 
-    const pris = medlem
-      ? hytte.pricing.perNight.member
-      : hytte.pricing.perNight.nonMember;
+    // Prisen her er bare til visning. Tjeneren regner ut den ekte prisen.
+    const pris = medlem ? hytte.pris_medlem : hytte.pris_ikke_medlem;
 
     setFeil("");
     onBestill({
-      id: Date.now(),
-      hytteNavn: hytte.name,
+      id: Date.now(), // midlertidig id, bare for React-listen
+      hytteId: hytte.id,
+      hytteNavn: hytte.navn,
       netter: n,
       personer: p,
       pris: pris,
@@ -53,9 +51,9 @@ export default function Bestillingsskjema({ onBestill }) {
         Hytte
         <select value={hytteId} onChange={(e) => setHytteId(e.target.value)}>
           <option value="">Velg hytte…</option>
-          {cabinData.cabins.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
+          {hytter.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.navn}
             </option>
           ))}
         </select>

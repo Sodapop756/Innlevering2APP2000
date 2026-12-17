@@ -15,7 +15,7 @@ export default function NavBar() {
       <span className="nav-hoyre">
         {bruker ? (
           <>
-            Hei, {bruker} <button onClick={loggUt}>Logg ut</button>
+            Hei, {bruker.brukernavn} <button onClick={loggUt}>Logg ut</button>
           </>
         ) : (
           <Link to="/logg-inn">Logg inn</Link>
